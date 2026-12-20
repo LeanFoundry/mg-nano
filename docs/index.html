@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mg-nano</title>
+<style>
+  :root { --nav: 15rem; --fg: #1d2330; --muted: #5b6475; --line: #d9dde5; --bg2: #f4f6f9; --accent: #2457c5; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.55 system-ui, sans-serif; color: var(--fg); }
+  nav { position: fixed; inset: 0 auto 0 0; width: var(--nav); padding: 3.5rem 1rem 1rem; overflow-y: auto;
+        background: var(--bg2); border-right: 1px solid var(--line); transition: transform .2s; }
+  nav a { display: block; padding: .2rem 0; color: var(--fg); text-decoration: none; }
+  nav a.h3 { padding-left: 1rem; font-size: .92rem; color: var(--muted); }
+  nav a:hover { color: var(--accent); }
+  #toggle { position: fixed; top: .7rem; left: .7rem; z-index: 2; border: 1px solid var(--line); background: #fff;
+            border-radius: 4px; padding: .25rem .6rem; font-size: 1rem; cursor: pointer; }
+  main { margin-left: var(--nav); padding: 1.5rem 2.5rem 4rem; max-width: 62rem; transition: margin .2s; }
+  body.closed nav { transform: translateX(-100%); }
+  body.closed main { margin-left: 0; padding-left: 4rem; }
+  @media (max-width: 900px) { main, body.closed main { margin-left: 0; padding: 3rem 1rem; } }
+  h1 { margin-top: .4rem; }
+  :not(pre) > code { white-space: nowrap; }
+  h2 { margin-top: 2.5rem; border-bottom: 1px solid var(--line); padding-bottom: .2rem; }
+  code, pre { font: .9em/1.45 ui-monospace, monospace; }
+  code { background: var(--bg2); padding: 0 .2em; border-radius: 3px; }
+  pre { background: var(--bg2); padding: .8rem 1rem; overflow-x: auto; border-radius: 4px; }
+  pre code { background: none; padding: 0; }
+  table { border-collapse: collapse; margin: .8rem 0; width: 100%; }
+  th, td { border: 1px solid var(--line); padding: .3rem .55rem; text-align: left; vertical-align: top; }
+  th { background: var(--bg2); }
+</style>
+</head>
+<body>
+<button id="toggle" aria-controls="nav" aria-label="Toggle navigation">☰</button>
+<nav id="nav">
+  <a href="#library">Library</a>
+  <a href="#server">Server</a>
+  <a href="#config">Config reference</a>
+  <a class="h3" href="#config-model">models[]</a>
+  <a class="h3" href="#config-errors">Load errors</a>
+  <a href="#routing">Routing</a>
+  <a href="#reasoning">Reasoning fields</a>
+  <a class="h3" href="#thinking-blocks">thinking_blocks</a>
+  <a class="h3" href="#reasoning-items">reasoning_items</a>
+  <a class="h3" href="#reasoning-effort">reasoning_effort</a>
+  <a href="#logs">Logs</a>
+</nav>
+<main>
+<h1>mg-nano</h1>
+<p>The modelgateway serving gateway, run in process, for API translation. A client speaks OpenAI Chat
+Completions; each model's provider receives its own API (Chat Completions, Anthropic Messages or OpenAI Responses).</p>
+
+<h2 id="library">Library</h2>
+<pre><code>import mgnano "github.com/LeanFoundry/mg-nano"
+
+cfg, err := mgnano.Load("mg.yaml")   // or fill an mgnano.Config
+g, err := mgnano.New(cfg)
+defer g.Close(ctx)
+
+client := &amp;http.Client{Transport: g.Transport()}
+resp, err := client.Post("http://embedded/v1/chat/completions", "application/json", body)</code></pre>
+<table>
+  <tr><th>Call</th><th>Behaviour</th></tr>
+  <tr><td><code>Load(path) (Config, error)</code></td><td>Reads <code>.yaml</code>, <code>.yml</code> or <code>.json</code>; see <a href="#config">Config reference</a>.</td></tr>
+  <tr><td><code>New(Config) (*Gateway, error)</code></td><td>Validates the config, opens the log, builds the deployments and starts the gateway. Several gateways can run in one process.</td></tr>
+  <tr><td><code>Transport() http.RoundTripper</code></td><td>In memory, no socket. Any URL host reaches the gateway. The caller's <code>Authorization</code>, <code>x-api-key</code> and <code>api-key</code> headers are replaced by the gateway's own key; the upstream key comes from the model's <code>api_key</code>.</td></tr>
+  <tr><td><code>Handler() http.Handler</code></td><td>The same routes for your own HTTP server. With <code>auth.keys</code> set, a request must carry one of them as <code>Authorization: Bearer</code>, <code>x-api-key</code> or <code>api-key</code>; other requests get 401.</td></tr>
+  <tr><td><code>SetModels([]Model) error</code></td><td>Replaces all models; the next request uses them. An invalid list is rejected and the old one stays.</td></tr>
+  <tr><td><code>Logger() *slog.Logger</code></td><td>The configured process log.</td></tr>
+  <tr><td><code>Close(ctx) error</code></td><td>Waits for running requests until <code>ctx</code> ends, writes the remaining call logs and closes the log file.</td></tr>
+</table>
+<p>Routes: <code>POST /v1/chat/completions</code> (also <code>/chat/completions</code>), and
+<code>GET /v1/models</code>, <code>/models</code>. <code>Handler()</code> also serves <code>/healthz</code>, <code>/readyz</code> and <code>/metrics</code>;
+<code>Transport()</code> leaves them out so a program that uses only it does not link them.
+Every other path is 404.</p>
+<p>Builds with <code>CGO_ENABLED=0</code> for linux, darwin and windows. Go 1.26 or newer.</p>
+
+<h2 id="server">Server</h2>
+<pre><code>go build ./cmd/mg-nano
+mg-nano -c mg.yaml -check   # load and build the models, exit 0 or 1
+mg-nano -c mg.yaml          # serve Handler() on listen</code></pre>
+<ul>
+  <li><code>listen</code> is <code>host:port</code> or <code>unix:/path</code>. The socket gets mode 0600; a stale socket file is removed, and a socket another process serves is an error.</li>
+  <li>Without <code>auth.keys</code> it starts only on a loopback address or a unix socket.</li>
+  <li><code>GET /readyz</code> answers 200 once serving.</li>
+  <li>SIGINT or SIGTERM: stop accepting, wait up to 30 s for running requests, exit 0.</li>
+  <li>Errors go to stderr with exit status 1.</li>
+</ul>
+
+<h2 id="config">Config reference</h2>
+<p><code>${VAR}</code> in any string value expands from the process environment. The expansion happens after
+parsing, so a value cannot add YAML structure. <a href="../example.yaml"><code>example.yaml</code></a> is a complete file.</p>
+<table>
+  <tr><th>Key</th><th>Default</th><th>Meaning</th></tr>
+  <tr><td><code>listen</code></td><td>none</td><td>Server only: <code>host:port</code> or <code>unix:/path</code>. The library ignores it.</td></tr>
+  <tr><td><code>auth.keys</code></td><td>empty: every caller accepted</td><td>Keys clients of <code>Handler()</code> must send.</td></tr>
+  <tr><td><code>log.output</code></td><td><code>stderr</code></td><td><code>stderr</code>, <code>stdout</code> or <code>file</code>.</td></tr>
+  <tr><td><code>log.file</code></td><td>none</td><td>Required with <code>output: file</code>. <code>~/</code> expands; the parent directory is created (0700); the file is appended (0600).</td></tr>
+  <tr><td><code>log.format</code></td><td><code>json</code></td><td><code>json</code> or <code>text</code>, for process log lines.</td></tr>
+  <tr><td><code>log.level</code></td><td><code>info</code></td><td><code>debug</code>, <code>info</code>, <code>warn</code> or <code>error</code>.</td></tr>
+  <tr><td><code>log.calls</code></td><td><code>true</code></td><td>One call-log line per request.</td></tr>
+  <tr><td><code>models</code></td><td>empty</td><td>The deployments; see below.</td></tr>
+  <tr><td><code>env</code></td><td>empty</td><td>serving's <code>SERVING_*</code> variables, e.g. <code>SERVING_WRITE_TIMEOUT: 60s</code> (default 30 s: how long a write may block on a <code>Transport</code> caller that does not read the response body, which then fails with <code>os.ErrDeadlineExceeded</code>). The process environment is not read.</td></tr>
+  <tr><td><code>router</code></td><td>serving's defaults</td><td>serving's router settings: <code>retries</code>, <code>disable_cooldowns</code>, <code>allowed_fails</code>, <code>cooldown</code> and the others.</td></tr>
+</table>
+
+<h3 id="config-model">models[]</h3>
+<table>
+  <tr><th>Key</th><th>Meaning</th></tr>
+  <tr><td><code>name</code></td><td>Required. The model clients request. Entries with the same name form one group; the router balances and fails over among them.</td></tr>
+  <tr><td><code>provider</code></td><td>Required. <code>anthropic</code>, <code>openai</code>, <code>custom_openai</code>, <code>azure</code>, <code>azure_ai</code>, <code>deepseek</code>, <code>hosted_vllm</code> or <code>openrouter</code>.</td></tr>
+  <tr><td><code>model</code></td><td>Required. The upstream model id.</td></tr>
+  <tr><td><code>base_url</code></td><td>Defaults: <code>anthropic</code> https://api.anthropic.com, <code>openai</code> https://api.openai.com/v1, <code>openrouter</code> https://openrouter.ai/api/v1; set it for every other provider. Messages appends <code>/v1/messages</code> unless the base already ends in <code>/messages</code>; OpenAI-compatible providers append <code>/chat/completions</code> or <code>/responses</code>, so their base usually ends in <code>/v1</code> (<code>azure</code> builds its own path).</td></tr>
+  <tr><td><code>api_key</code></td><td>The upstream key.</td></tr>
+  <tr><td><code>mode</code></td><td><code>chat</code> (default) or <code>responses</code>, which sends Chat Completions requests to the Responses API.</td></tr>
+  <tr><td><code>params</code></td><td>serving deployment params, e.g. <code>max_tokens</code>, <code>extra_headers</code>, <code>drop_unsupported_params</code>.</td></tr>
+  <tr><td><code>info</code></td><td>serving's capability object; <code>mode</code> overrides its <code>mode</code>.</td></tr>
+  <tr><td><code>price</code></td><td>A serving price document; without one, cost is 0.</td></tr>
+</table>
+
+<h3 id="config-errors">Load errors</h3>
+<p><code>Load</code> fails, naming the file and the line or model, on: an unknown key; an unset <code>${VAR}</code>;
+<code>log.output: file</code> without <code>log.file</code>; an unknown <code>log.output</code>, <code>log.format</code> or
+<code>log.level</code>; a model without <code>name</code>, <code>provider</code> or <code>model</code>; an unknown provider.
+<code>New</code> and <code>SetModels</code> also fail on a deployment serving cannot build, naming the model.</p>
+
+<h2 id="routing">Routing</h2>
+<p>The API the gateway sends upstream for a Chat Completions request, by the model's provider:</p>
+<table>
+  <tr><th>Provider</th><th>Upstream API</th></tr>
+  <tr><td><code>anthropic</code></td><td>Messages</td></tr>
+  <tr><td><code>azure_ai</code>, model name contains “claude”</td><td>Messages</td></tr>
+  <tr><td><code>azure_ai</code>, other models</td><td>Chat Completions</td></tr>
+  <tr><td><code>openai</code>, <code>azure</code>, <code>hosted_vllm</code>, <code>openrouter</code>, <code>custom_openai</code>, <code>deepseek</code></td><td>Chat Completions</td></tr>
+</table>
+<p>A model with <code>mode: responses</code> sends the request to Responses instead.</p>
+
+<h2 id="reasoning">Reasoning fields</h2>
+<p>A Chat Completions client keeps a translated provider's reasoning through extra fields on the assistant message.
+Send them back unchanged on that message in the next request; the provider then continues its reasoning, which
+Anthropic requires with tool use.</p>
+
+<h3 id="thinking-blocks">thinking_blocks (Messages upstream)</h3>
+<p>The answer carries Anthropic's thinking blocks with their signatures, and their text in <code>reasoning_content</code>.
+A stream sends each thinking delta, then the signature, as a <code>delta.thinking_blocks</code> with one block: concatenate the <code>thinking</code> texts and keep the <code>signature</code>.</p>
+<pre><code>{"role": "assistant", "content": "hello",
+ "reasoning_content": "hmm",
+ "thinking_blocks": [{"type": "thinking", "thinking": "hmm", "signature": "SIG123"}]}</code></pre>
+<p>On input only <code>thinking</code> and <code>redacted_thinking</code> blocks are accepted; <code>reasoning_content</code> is ignored.</p>
+
+<h3 id="reasoning-items">reasoning_items (Responses upstream)</h3>
+<p>The answer carries the Responses reasoning items, with <code>encrypted_content</code>, and the summaries joined in
+<code>reasoning_content</code>. A stream sends them in one delta at the end. An item with no summary but
+<code>reasoning_text</code> content (open-weight models such as DeepSeek) keeps that <code>content</code>, fills
+<code>reasoning_content</code> from it, and sends it back on the next turn.</p>
+<pre><code>{"role": "assistant", "content": "hello",
+ "reasoning_content": "think",
+ "reasoning_items": [{"id": "rs_1", "type": "reasoning", "encrypted_content": "ENC",
+                      "summary": [{"type": "summary_text", "text": "think"}]}]}</code></pre>
+
+<h3 id="reasoning-effort">reasoning_effort</h3>
+<table>
+  <tr><th>Upstream</th><th>Accepted values</th><th>Sent as</th></tr>
+  <tr><td>Messages, Claude 4.6 and later, Fable, Mythos</td><td><code>minimal</code>, <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code>, <code>max</code></td><td><code>thinking: {"type":"adaptive"}</code> and <code>output_config.effort</code>; <code>minimal</code> becomes <code>low</code>, and <code>xhigh</code> becomes <code>high</code> on 4.6. A client <code>thinking</code> object replaces both.</td></tr>
+  <tr><td>Messages, older Claude models</td><td>the same</td><td>thinking budget 1024, 1024, 2048, 4096, 8192, 16384 tokens. Without a client <code>max_tokens</code>, <code>max_tokens</code> is the budget plus 4096. A client <code>max_tokens</code> or <code>max_completion_tokens</code> caps the budget at the limit minus 1024; below 1024 thinking stays off. A <code>thinking</code> object is passed as is.</td></tr>
+  <tr><td>Responses</td><td><code>none</code>, <code>minimal</code>, <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code>, <code>max</code>, or an object</td><td><code>reasoning.effort</code>; an object becomes <code>reasoning</code>.</td></tr>
+</table>
+
+<h2 id="logs">Logs</h2>
+<p>Process log lines and call-log lines share <code>log.output</code>, one JSON object per line; lines never interleave.
+Each request writes a <code>"msg":"request completed"</code> process line (tokens, cost, duration) and, with
+<code>log.calls</code>, a call-log line:</p>
+<pre><code>{"log":"call", "request_id":"8a07…", "started_at":"2026-12-08T13:54:46.610757973Z",
+ "ended_at":"2026-12-08T13:54:46.611622130Z", "call_type":"chat", "endpoint":"/v1/chat/completions",
+ "model":"claude-x", "deployment_id":"claude", "model_group":"claude", "provider":"anthropic",
+ "upstream_base":"http://127.0.0.1:42599", "status":"success",
+ "usage":{"input_tokens":"3", "output_tokens":"5"}, "usage_known":true, "duration_ms":"0",
+ "requested_model":"claude", …}</code></pre>
+<p>Call lines are one JSON object with serving's call-log field names: token counts and <code>duration_ms</code>
+are strings, bytes are base64, empty fields are left out, so parse the JSON instead of matching
+text. Failed calls carry <code>error_code</code> and <code>error_message</code>. Request and response
+bodies are never logged. Call lines are queued in memory and written every second (<code>env</code>:
+<code>SERVING_LOG_FLUSH_INTERVAL</code>); <code>Close</code> writes the rest, and a crash loses the lines not yet written. The call log is best effort: a record
+that cannot be encoded (a non-finite cost, say) or a line that cannot be written (a full disk) is dropped with a log message,
+and never blocks or refuses requests.</p>
+
+</main>
+<script>
+  const narrow = matchMedia('(max-width: 900px)');
+  document.body.classList.toggle('closed', narrow.matches);
+  document.getElementById('toggle').onclick = () => document.body.classList.toggle('closed');
+  document.querySelectorAll('nav a').forEach(a => a.onclick = () => { if (narrow.matches) document.body.classList.add('closed'); });
+</script>
+</body>
+</html>
