@@ -43,6 +43,10 @@ client := &http.Client{Transport: g.Transport()} // in memory, no socket
 
 ## Server
 
+Download an archive for Linux, macOS or Windows (amd64, arm64) from the
+[latest release](https://github.com/LeanFoundry/mg-nano/releases/latest),
+or build it with Go:
+
 ```sh
 go install github.com/LeanFoundry/mg-nano/cmd/mg-nano@latest
 mg-nano -c example.yaml -check   # load and build, exit 0 or 1
