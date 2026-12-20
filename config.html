@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Config · mg-nano</title>
+<meta name="description" content="One YAML or JSON file, read by mgnano.Load and the mg-nano server. Unknown keys are errors.">
+<meta property="og:title" content="Config · mg-nano">
+<meta property="og:description" content="One YAML or JSON file, read by mgnano.Load and the mg-nano server. Unknown keys are errors.">
+<meta name="theme-color" content="#F6F6FB" media="(prefers-color-scheme: light)" data-auto="#F6F6FB">
+<meta name="theme-color" content="#0B0D17" media="(prefers-color-scheme: dark)" data-auto="#0B0D17">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='8' fill='%236E56F0'/%3E%3Cpath d='M9 22V10l7 7 7-7v12' fill='none' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
+<script>try{var t=localStorage.getItem('mg-nano-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preload" href="fonts/Sora-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/RedHatMono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="bar">
+    <button type="button" class="iconbtn navtoggle" aria-controls="side" aria-expanded="true">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span class="vh">Contents</span>
+    </button>
+    <a class="brand" href="./" rel="home"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true"><rect x="3" y="3" width="26" height="26" rx="8" fill="var(--accent)"/><path d="M9 22V10l7 7 7-7v12" fill="none" stroke="#fff" stroke-width="3"/></svg>mg-nano</a>
+    <nav class="pages" aria-label="Site">
+      <a href="./">Overview</a>
+      <a href="library.html">Library</a>
+      <a href="server.html">Server</a>
+      <a href="config.html" aria-current="page">Config</a>
+      <a href="api.html">API</a>
+      <a href="logs.html">Logs</a>
+    </nav>
+    <span class="spacer"></span>
+    <button type="button" class="theme" hidden>
+      <svg class="i-auto" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+      <svg class="i-light" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>
+      <svg class="i-dark" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <span class="vh">Theme: </span><span class="theme-label">Auto</span>
+    </button>
+    <a class="gh" href="https://github.com/LeanFoundry/mg-nano" aria-label="Source on GitHub"><svg viewBox="0 0 16 16" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
+  </div>
+</header>
+
+<div class="frame">
+<aside class="side" id="side" aria-label="Contents">
+  <h2>On this page</h2>
+  <ol class="sections">
+    <li><a href="#file">The file</a></li>
+    <li><a href="#keys">Top-level keys</a></li>
+    <li><a href="#models">models[]</a></li>
+    <li class="sub"><a href="#base-url">Base URLs</a></li>
+    <li><a href="#failover">Balance and fail over</a></li>
+    <li><a href="#router">Router and env</a></li>
+    <li><a href="#errors">Load errors</a></li>
+  </ol>
+  <div class="pagelist"><h2>Pages</h2>
+  <ol>
+    <li><a href="./">Overview</a></li>
+    <li><a href="library.html">Library</a></li>
+    <li><a href="server.html">Server</a></li>
+    <li><a href="api.html">API</a></li>
+    <li><a href="logs.html">Logs</a></li>
+  </ol></div>
+</aside>
+
+<main id="main" class="doc">
+<div class="pagehead">
+  <h1>Config</h1>
+  <p class="lede">One YAML or JSON file, read by <code>mgnano.Load</code> and the <code>mg-nano</code> server. Unknown keys are errors.</p>
+</div>
+<section id="file" aria-labelledby="file-h">
+  <div class="sh"><span class="no">01</span><h2 id="file-h">The file</h2></div>
+  <p><code>Load</code> reads <code>.yaml</code>, <code>.yml</code> or <code>.json</code>; Go code can fill an <code>mgnano.Config</code> instead. <code>${VAR}</code> in any string value expands from the process environment after parsing, so a value cannot add YAML structure; an unset variable is an error.</p>
+<pre><span class="k">listen</span>: 127.0.0.1:4000          <span class="c"># server only; or unix:/run/user/1000/mg.sock</span>
+<span class="k">auth</span>:
+  <span class="k">keys</span>: []                      <span class="c"># e.g. ["${MG_NANO_KEY}"]; required on a non-loopback address</span>
+<span class="k">log</span>:
+  <span class="k">output</span>: stderr                <span class="c"># stderr | stdout | file</span>
+  <span class="c"># file: ~/.local/state/mg-nano/mg.log   # appended, mode 0600</span>
+  <span class="k">format</span>: json                  <span class="c"># json | text</span>
+  <span class="k">level</span>: info                   <span class="c"># debug | info | warn | error</span>
+  <span class="k">calls</span>: true                   <span class="c"># one {"log":"call",...} line per request</span>
+<span class="k">models</span>:
+  - <span class="k">name</span>: gpt-5-codex           <span class="c"># the model clients request</span>
+    <span class="k">provider</span>: openai
+    <span class="k">model</span>: gpt-5-codex          <span class="c"># upstream model id</span>
+    <span class="k">api_key</span>: ${OPENAI_API_KEY}
+    <span class="k">mode</span>: responses             <span class="c"># chat (default) | responses</span>
+  - <span class="k">name</span>: claude-sonnet
+    <span class="k">provider</span>: anthropic
+    <span class="k">model</span>: claude-sonnet-5-5
+    <span class="k">api_key</span>: ${ANTHROPIC_API_KEY}
+    <span class="k">params</span>: {max_tokens: 8192}
+  - <span class="k">name</span>: gpt-oss
+    <span class="k">provider</span>: openrouter        <span class="c"># base_url defaults to https://openrouter.ai/api/v1</span>
+    <span class="k">model</span>: openai/gpt-oss-120b
+    <span class="k">api_key</span>: ${OPENROUTER_API_KEY}
+  - <span class="k">name</span>: qwen-local
+    <span class="k">provider</span>: custom_openai     <span class="c"># any OpenAI-compatible endpoint</span>
+    <span class="k">base_url</span>: http://127.0.0.1:8000/v1  <span class="c"># /chat/completions is appended</span>
+    <span class="k">model</span>: Qwen/Qwen3-32B
+    <span class="c"># api_key: ${LOCAL_API_KEY} # optional; sent as Bearer</span>
+<span class="c"># env:                          # SERVING_* tuning</span>
+<span class="c">#   SERVING_WRITE_TIMEOUT: 60s</span>
+<span class="c"># router:</span>
+<span class="c">#   retries: 0</span></pre>
+</section>
+
+<section id="keys" aria-labelledby="keys-h">
+  <div class="sh"><span class="no">02</span><h2 id="keys-h">Top-level keys</h2></div>
+  <div class="tablewrap"><table class="ref">
+    <thead><tr><th>Key</th><th>Default</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>listen</code></td><td>none</td><td>Server only: <code>host:port</code> or <code>unix:/path</code>. The library ignores it.</td></tr>
+      <tr><td><code>auth.keys</code></td><td>empty: every caller accepted</td><td>Keys that clients of <code>Handler()</code> and the server must send.</td></tr>
+      <tr><td><code>log.output</code></td><td><code>stderr</code></td><td><code>stderr</code>, <code>stdout</code> or <code>file</code>.</td></tr>
+      <tr><td><code>log.file</code></td><td>none</td><td>Required with <code>output: file</code>. <code>~/</code> expands; the parent directory is created (0700); the file is appended (0600).</td></tr>
+      <tr><td><code>log.format</code></td><td><code>json</code></td><td><code>json</code> or <code>text</code>, for process log lines.</td></tr>
+      <tr><td><code>log.level</code></td><td><code>info</code></td><td><code>debug</code>, <code>info</code>, <code>warn</code> or <code>error</code>.</td></tr>
+      <tr><td><code>log.calls</code></td><td><code>true</code></td><td>One call-log line per request; see <a href="logs.html">Logs</a>.</td></tr>
+      <tr><td><code>models</code></td><td>empty</td><td>The deployments; see <a href="#models">models[]</a>.</td></tr>
+      <tr><td><code>router</code></td><td>built-in defaults</td><td>Retries and cooldowns; see <a href="#router">Router and env</a>.</td></tr>
+      <tr><td><code>env</code></td><td>empty</td><td><code>SERVING_*</code> tuning variables; see <a href="#router">Router and env</a>.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="models" aria-labelledby="models-h">
+  <div class="sh"><span class="no">03</span><h2 id="models-h">models[]</h2></div>
+  <div class="tablewrap"><table class="ref">
+    <thead><tr><th>Key</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>name</code></td><td>Required. The model clients request. Entries with the same name form one group; the router balances and fails over among them.</td></tr>
+      <tr><td><code>provider</code></td><td>Required. <code>anthropic</code>, <code>openai</code>, <code>custom_openai</code>, <code>azure</code>, <code>azure_ai</code>, <code>deepseek</code>, <code>hosted_vllm</code> or <code>openrouter</code>.</td></tr>
+      <tr><td><code>model</code></td><td>Required. The upstream model id.</td></tr>
+      <tr><td><code>base_url</code></td><td>See <a href="#base-url">Base URLs</a>.</td></tr>
+      <tr><td><code>api_key</code></td><td>The upstream key.</td></tr>
+      <tr><td><code>mode</code></td><td><code>chat</code> (default) or <code>responses</code>, which sends Chat Completions requests to the Responses API.</td></tr>
+      <tr><td><code>params</code></td><td>Deployment params, e.g. <code>max_tokens</code>, <code>extra_headers</code>, <code>drop_unsupported_params</code>.</td></tr>
+      <tr><td><code>info</code></td><td>The model's capability object; <code>mode</code> overrides its <code>mode</code>.</td></tr>
+      <tr><td><code>price</code></td><td>A price document for the call log's cost; without one, cost is 0.</td></tr>
+    </tbody>
+  </table></div>
+  <h3 id="base-url">Base URLs</h3>
+  <div class="tablewrap"><table class="ref">
+    <thead><tr><th>Provider</th><th>Default</th><th>Path appended</th></tr></thead>
+    <tbody>
+      <tr><td><code>anthropic</code></td><td>https://api.anthropic.com</td><td><code>/v1/messages</code>, unless the base already ends in <code>/messages</code></td></tr>
+      <tr><td><code>openai</code></td><td>https://api.openai.com/v1</td><td><code>/chat/completions</code> or <code>/responses</code></td></tr>
+      <tr><td><code>openrouter</code></td><td>https://openrouter.ai/api/v1</td><td><code>/chat/completions</code> or <code>/responses</code></td></tr>
+      <tr><td><code>azure</code></td><td>none: set it</td><td>its own Azure OpenAI path</td></tr>
+      <tr><td>others</td><td>none: set it, usually ending in <code>/v1</code></td><td><code>/chat/completions</code> or <code>/responses</code>; <code>/v1/messages</code> for Claude on <code>azure_ai</code></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="failover" aria-labelledby="failover-h">
+  <div class="sh"><span class="no">04</span><h2 id="failover-h">Balance and fail over</h2></div>
+  <p>Entries that share a <code>name</code> form one group. The router spreads requests across the group and retries a failed call on another entry; a failing entry cools down for a while.</p>
+<pre><span class="k">models</span>:
+  - <span class="k">name</span>: claude-sonnet
+    <span class="k">provider</span>: anthropic
+    <span class="k">model</span>: claude-sonnet-5-5
+    <span class="k">api_key</span>: ${ANTHROPIC_API_KEY}
+  - <span class="k">name</span>: claude-sonnet
+    <span class="k">provider</span>: azure_ai
+    <span class="k">base_url</span>: https://my-foundry.services.ai.azure.com/anthropic
+    <span class="k">model</span>: claude-sonnet-5-5
+    <span class="k">api_key</span>: ${AZURE_AI_KEY}
+<span class="k">router</span>:
+  <span class="k">retries</span>: 2</pre>
+  <p>A provider's retry delay reaches your client as <code>Retry-After</code>. <a href="#router">Router and env</a> covers cooldowns and allowed failures.</p>
+</section>
+
+<section id="router" aria-labelledby="router-h">
+  <div class="sh"><span class="no">05</span><h2 id="router-h">Router and env</h2></div>
+  <p><code>router</code> takes <code>retries</code>, <code>disable_cooldowns</code>, <code>allowed_fails</code>, <code>cooldown</code> and the other router settings of the upstream gateway. <code>env</code> sets its <code>SERVING_*</code> variables; the process environment is not read for them.</p>
+  <div class="tablewrap"><table class="ref">
+    <thead><tr><th>Variable</th><th>Default</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>SERVING_WRITE_TIMEOUT</code></td><td>30s</td><td>How long a write may block on a <code>Transport</code> caller that does not read the response body; that call then fails with <code>os.ErrDeadlineExceeded</code>.</td></tr>
+      <tr><td><code>SERVING_LOG_FLUSH_INTERVAL</code></td><td>1s</td><td>How often queued call-log lines are written.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="errors" aria-labelledby="errors-h">
+  <div class="sh"><span class="no">06</span><h2 id="errors-h">Load errors</h2></div>
+  <p><code>Load</code> fails, naming the file and the line or model, on:</p>
+  <ul>
+    <li>an unknown key or an unset <code>${VAR}</code>;</li>
+    <li><code>log.output: file</code> without <code>log.file</code>, or an unknown <code>log.output</code>, <code>log.format</code> or <code>log.level</code>;</li>
+    <li>a model without <code>name</code>, <code>provider</code> or <code>model</code>, or with an unknown provider.</li>
+  </ul>
+  <p><code>New</code> and <code>SetModels</code> also fail on a model that cannot be built, naming it. A model that needs a <code>base_url</code> (see <a href="#base-url">Base URLs</a>) but has none still loads; each request to it fails.</p>
+</section>
+
+<p class="next"><a href="api.html">API →</a></p>
+
+<footer>
+  <p>mg-nano is licensed under Apache-2.0. Sora and Red Hat Mono fonts are licensed under the SIL OFL 1.1 (<a href="OFL-sora.txt">Sora</a>, <a href="OFL-red-hat-mono.txt">Red Hat Mono</a>).</p>
+</footer>
+</main>
+</div>
+</body>
+</html>

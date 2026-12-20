@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mg-nano: LLM API translation inside a Go program</title>
+<meta name="description" content="mg-nano takes OpenAI Chat Completions requests and sends each provider its own API: Anthropic Messages, OpenAI Responses or Chat Completions. It adds 1.2 to 2.6 MB to a Go program or runs as a 9.1 MB server.">
+<meta property="og:title" content="mg-nano: LLM API translation inside a Go program">
+<meta property="og:description" content="mg-nano takes OpenAI Chat Completions requests and sends each provider its own API: Anthropic Messages, OpenAI Responses or Chat Completions. It adds 1.2 to 2.6 MB to a Go program or runs as a 9.1 MB server.">
+<meta name="theme-color" content="#F6F6FB" media="(prefers-color-scheme: light)" data-auto="#F6F6FB">
+<meta name="theme-color" content="#0B0D17" media="(prefers-color-scheme: dark)" data-auto="#0B0D17">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='8' fill='%236E56F0'/%3E%3Cpath d='M9 22V10l7 7 7-7v12' fill='none' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
+<script>try{var t=localStorage.getItem('mg-nano-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preload" href="fonts/Sora-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/RedHatMono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="bar">
+    <button type="button" class="iconbtn navtoggle" aria-controls="side" aria-expanded="true">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span class="vh">Contents</span>
+    </button>
+    <a class="brand" href="./" rel="home"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true"><rect x="3" y="3" width="26" height="26" rx="8" fill="var(--accent)"/><path d="M9 22V10l7 7 7-7v12" fill="none" stroke="#fff" stroke-width="3"/></svg>mg-nano</a>
+    <nav class="pages" aria-label="Site">
+      <a href="./" aria-current="page">Overview</a>
+      <a href="library.html">Library</a>
+      <a href="server.html">Server</a>
+      <a href="config.html">Config</a>
+      <a href="api.html">API</a>
+      <a href="logs.html">Logs</a>
+    </nav>
+    <span class="spacer"></span>
+    <button type="button" class="theme" hidden>
+      <svg class="i-auto" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+      <svg class="i-light" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>
+      <svg class="i-dark" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <span class="vh">Theme: </span><span class="theme-label">Auto</span>
+    </button>
+    <a class="gh" href="https://github.com/LeanFoundry/mg-nano" aria-label="Source on GitHub"><svg viewBox="0 0 16 16" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
+  </div>
+</header>
+
+<div class="frame">
+<aside class="side" id="side" aria-label="Contents">
+  <h2>On this page</h2>
+  <ol class="sections">
+    <li><a href="#what">What it does</a></li>
+    <li><a href="#size">How big it is</a></li>
+    <li><a href="#compare">How it compares</a></li>
+    <li><a href="#start">Get started</a></li>
+  </ol>
+  <div class="pagelist"><h2>Pages</h2>
+  <ol>
+    <li><a href="library.html">Library</a></li>
+    <li><a href="server.html">Server</a></li>
+    <li><a href="config.html">Config</a></li>
+    <li><a href="api.html">API</a></li>
+    <li><a href="logs.html">Logs</a></li>
+  </ol></div>
+</aside>
+
+<main id="main">
+<div class="hero">
+  <p class="kicker"><b>Go library</b> · server · Apache-2.0</p>
+  <h1>LLM API translation <em>inside your Go program</em></h1>
+  <p class="lede">Your code speaks <strong>OpenAI Chat Completions</strong>. mg-nano sends each model's provider its own API: <strong>Anthropic Messages</strong>, <strong>OpenAI Responses</strong> or Chat Completions, in process, with no proxy to deploy.</p>
+  <dl class="specs">
+    <div class="spec hl"><dt>In a Go program</dt><dd><span class="v">+1.2–2.6<small>MB</small></span><span class="n">1.2 in a full app, 2.6 in a bare HTTPS client</span></dd></div>
+    <div class="spec"><dt>As a server</dt><dd><span class="v">9.1<small>MB</small></span><span class="n">one static binary, for programs in any language</span></dd></div>
+    <div class="spec"><dt>Builds</dt><dd><span class="v">0<small>cgo</small></span><span class="n">Linux, macOS, Windows; Go 1.26+; one dependency</span></dd></div>
+  </dl>
+  <div class="ctas">
+    <a class="btn primary" href="library.html">Read the guide</a>
+    <span class="install"><span>$</span> go get github.com/LeanFoundry/mg-nano</span>
+  </div>
+</div>
+
+<section id="what" aria-labelledby="what-h">
+  <div class="sh"><span class="no">01</span><h2 id="what-h">What it does</h2></div>
+  <figure class="diagram" aria-label="Your code calls mg-nano through an http.RoundTripper inside the same process; mg-nano calls each provider over HTTPS in its own API.">
+    <svg viewBox="0 0 860 260" role="img" aria-hidden="true">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+      <rect class="host" x="8" y="14" width="530" height="232" rx="6"/>
+      <text class="tag" x="26" y="40">YOUR GO PROGRAM</text>
+      <rect class="box" x="34" y="98" width="140" height="68" rx="4"/>
+      <text x="104" y="127" text-anchor="middle">your code</text>
+      <text class="m" x="104" y="148" text-anchor="middle">Chat Completions</text>
+      <path class="wire" d="M174 132H326" marker-end="url(#ah)"/>
+      <text class="m" x="250" y="120" text-anchor="middle">http.RoundTripper</text>
+      <text class="m" x="250" y="152" text-anchor="middle">no socket</text>
+      <rect class="core" x="330" y="64" width="180" height="136" rx="4"/>
+      <text class="t" x="420" y="98" text-anchor="middle">mg-nano</text>
+      <text class="m in" x="420" y="128" text-anchor="middle">route · fail over</text>
+      <text class="m in" x="420" y="150" text-anchor="middle">translate</text>
+      <text class="m in" x="420" y="172" text-anchor="middle">call log</text>
+      <path class="wire" d="M510 104C566 104 566 58 614 58" marker-end="url(#ah)"/>
+      <path class="wire" d="M510 132H614" marker-end="url(#ah)"/>
+      <path class="wire" d="M510 160C566 160 566 206 614 206" marker-end="url(#ah)"/>
+      <text class="tag" x="566" y="124" text-anchor="middle">HTTPS</text>
+      <rect class="box" x="618" y="28" width="234" height="60" rx="4"/>
+      <text x="636" y="54">Anthropic Messages</text>
+      <text class="m" x="636" y="74">/v1/messages</text>
+      <rect class="box" x="618" y="102" width="234" height="60" rx="4"/>
+      <text x="636" y="128">OpenAI Responses</text>
+      <text class="m" x="636" y="148">/v1/responses</text>
+      <rect class="box" x="618" y="176" width="234" height="60" rx="4"/>
+      <text x="636" y="202">Chat Completions</text>
+      <text class="m" x="636" y="222">OpenAI, Azure, vLLM, …</text>
+    </svg>
+  </figure>
+  <ul class="feats">
+    <li><b>In process</b><span><code>Transport()</code> is an <code>http.RoundTripper</code>; any OpenAI client library can use it.</span></li>
+    <li><b>Or a server</b><span><code>Handler()</code> mounts on your own mux; the <code>mg-nano</code> binary listens on host:port or a unix socket.</span></li>
+    <li><b>Reasoning survives the round trip</b><span>Anthropic thinking blocks with signatures and Responses reasoning items ride on the assistant message; <code>reasoning_effort</code> maps to each API.</span></li>
+    <li><b>Routing</b><span>Models sharing a name balance and fail over, with retries and cooldowns; a provider's retry delay reaches the client as <code>Retry-After</code>.</span></li>
+    <li><b>Call log</b><span>One JSON line per request with tokens, cost and duration. Request and response bodies are never logged.</span></li>
+    <li><b>Live model list</b><span><code>SetModels</code> swaps the models without a restart; an invalid list is rejected and the old one stays.</span></li>
+  </ul>
+</section>
+
+<section id="size" aria-labelledby="size-h">
+  <div class="sh"><span class="no">02</span><h2 id="size-h">How big it is</h2></div>
+  <div class="chart">
+    <h3>Disk footprint, language runtime excluded (MB)</h3>
+    <ol class="rows">
+      <li class="row hl"><span class="lab">mg-nano library<small>added to a Go program</small></span>
+        <span class="track" tabindex="0" data-name="mg-nano library" data-size="2.6 MB" data-how="Growth of the same stripped Go HTTPS client calling mgnano.New and Transport(). In a full app that already links JSON, slog and an HTTP server it adds 1.2 MB."><span class="fill" style="--w:0.0101"></span><span class="val">2.6</span></span></li>
+      <li class="row hl"><span class="lab">mg-nano server<small>static binary</small></span>
+        <span class="track" tabindex="0" data-name="mg-nano server" data-size="9.1 MB" data-how="The mg-nano binary, stripped, linux/amd64, Go 1.27.2; includes the Go runtime, net/http and TLS."><span class="fill" style="--w:0.0353"></span><span class="val">9.1</span></span></li>
+      <li class="row"><span class="lab">LangChainGo<small>OpenAI + Anthropic, in Go</small></span>
+        <span class="track" tabindex="0" data-name="LangChainGo 0.1.18" data-size="1.34 MB" data-how="Growth of a stripped Go HTTPS client (5.89 MB) importing llms/openai and llms/anthropic. linux/amd64, Go 1.27.2."><span class="fill" style="--w:0.0052"></span><span class="val">1.34</span></span></li>
+      <li class="row"><span class="lab">LiteLLM SDK<small>+ Python</small></span>
+        <span class="track" tabindex="0" data-name="LiteLLM 1.114.2" data-size="258.1 MB" data-how="site-packages after installing litellm, SDK only: 61 packages. Python not counted."><span class="fill" style="--w:1.0000"></span><span class="val">258.1</span></span></li>
+      <li class="row"><span class="lab">Vercel AI SDK<small>+ Node.js</small></span>
+        <span class="track" tabindex="0" data-name="AI SDK 7.1.15" data-size="28 MB" data-how="node_modules after npm install ai @ai-sdk/openai @ai-sdk/anthropic: 33 packages. Node.js not counted."><span class="fill" style="--w:0.1085"></span><span class="val">28</span></span></li>
+    </ol>
+    <div class="axis" aria-hidden="true"><i></i><div><span>0</span><span style="--x:0.3874">100</span><span style="--x:0.7749">200</span></div></div>
+  </div>
+  <p class="note">Measured on 2026-12-20. Go figures are growth over the same stripped HTTPS client; a full app that already links JSON, slog and an HTTP server grows by 1.2 MB with mg-nano and 0.3 MB with LangChainGo.</p>
+</section>
+
+<section id="compare" aria-labelledby="compare-h">
+  <div class="sh"><span class="no">03</span><h2 id="compare-h">How it compares</h2></div>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><td></td><th class="us">mg-nano<small>Go</small></th><th>LangChainGo<small>Go</small></th><th>LiteLLM<small>Python</small></th><th>Vercel AI SDK<small>TypeScript</small></th></tr></thead>
+    <tbody>
+      <tr><th>What it is</th><td class="us">An OpenAI-compatible endpoint inside your process</td><td>The Go port of LangChain, a framework for LLM apps</td><td>A Python SDK plus an optional proxy server</td><td>A toolkit for AI apps and agents</td></tr>
+      <tr><th>Your code calls</th><td class="us win">OpenAI Chat Completions through any OpenAI client: in process via <code>Transport()</code>, or at the server's URL</td><td>the <code>llms.Model</code> interface</td><td><code>completion()</code> in OpenAI format</td><td><code>generateText</code>, <code>streamText</code> and its own message types</td></tr>
+      <tr><th>Providers</th><td class="us win">any endpoint that speaks OpenAI Chat Completions, Anthropic Messages or OpenAI Responses with a key</td><td>14 provider packages; custom OpenAI and Anthropic endpoints through <code>WithBaseURL</code>; no OpenAI Responses</td><td class="win">100+ provider APIs, each at a custom <code>api_base</code>, including Anthropic Messages and OpenAI Responses</td><td class="win">provider packages with a custom <code>baseURL</code>, including Anthropic Messages and OpenAI Responses, or 100+ models through Vercel AI Gateway</td></tr>
+      <tr><th>Failover</th><td class="us win">Models sharing a name balance and fail over, with retries and cooldowns</td><td>none built in</td><td class="win">Router: retries, fallbacks and load balancing across deployments</td><td>retries the same call (<code>maxRetries</code>); other models only through Vercel AI Gateway</td></tr>
+      <tr><th>Other features</th><td class="us">none: chat only</td><td>embeddings, chains, agents, memory, document loaders, vector stores</td><td>embeddings, images, audio, rerank, batches; the proxy adds virtual keys, spend tracking, guardrails and an admin dashboard</td><td class="win">structured output, tool loops and agents, embeddings, images, speech, MCP clients, React, Vue and Svelte UI hooks</td></tr>
+      <tr><th>Embedded</th><td class="us">yes, in a Go program</td><td>yes, in a Go program</td><td>yes, in a Python program</td><td>yes, in a JavaScript or TypeScript program</td></tr>
+      <tr><th>As a server, for clients in any language</th><td class="us win">yes: static binary</td><td>no</td><td class="win">yes: the proxy</td><td>no</td></tr>
+      <tr><th>Usage records</th><td class="us">a JSON call log: tokens, cost and duration per request</td><td>callbacks</td><td class="win">cost tracking; callbacks to Langfuse, MLflow and others</td><td>OpenTelemetry</td></tr>
+      <tr><th>Used by</th><td class="us">new</td><td><span class="num">2,224</span> repos; <span class="num">478</span> importing packages</td><td><span class="num">27,894</span> repos; <span class="num">127M</span> downloads a month; bundled by Aider</td><td class="win"><span class="num">113,622</span> repos; <span class="num">209M</span> downloads a month</td></tr>
+      <tr><th>Size added</th><td class="us win"><span class="num">1.2–2.6 MB</span>; server <span class="num">9.1 MB</span></td><td class="win"><span class="num">0.3–1.3 MB</span></td><td><span class="num">258 MB</span> + Python</td><td><span class="num">28 MB</span> + Node.js</td></tr>
+      <tr><th>License</th><td class="us">Apache-2.0</td><td>MIT</td><td>MIT, except <code>enterprise/</code></td><td>Apache-2.0</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="legend"><span class="swatch"></span>Best for that need</p>
+  <p class="note" style="margin-top:1rem">Standalone gateways such as new-api (a server with a web console, usage analytics and cost accounting) and Portkey Gateway run as their own service; apps rarely bundle them: Portkey's npm package has 8,352 downloads a month.</p>
+  <p class="note">Sources, 2026-12-20: "Used by" from each repository's GitHub dependents page; downloads for the last month from <a href="https://pypistats.org/packages/litellm">pypistats</a> and the npm API; importers from <a href="https://pkg.go.dev/github.com/tmc/langchaingo/llms?tab=importedby">pkg.go.dev</a>; Aider from its <a href="https://github.com/Aider-AI/aider/blob/main/requirements/requirements.in">requirements</a>; features and providers from each project's README and, for LangChainGo, its <code>llms</code> packages (<a href="https://github.com/BerriAI/litellm">LiteLLM</a>, <a href="https://github.com/vercel/ai">AI SDK</a>, <a href="https://github.com/tmc/langchaingo">LangChainGo</a>, <a href="https://github.com/QuantumNous/new-api">new-api</a>).</p>
+</section>
+<section id="start" aria-labelledby="start-h">
+  <div class="sh"><span class="no">04</span><h2 id="start-h">Get started</h2></div>
+  <div class="cols">
+    <div>
+      <h3>In Go</h3>
+<pre><span class="k">cfg</span>, err := mgnano.Load(<span class="k">"mg.yaml"</span>)
+<span class="k">g</span>, err := mgnano.New(cfg)
+<span class="k">defer</span> g.Close(ctx)
+
+client := &amp;http.Client{Transport: g.Transport()}
+<span class="c">// POST http://mg-nano/v1/chat/completions</span></pre>
+    </div>
+    <div>
+      <h3>From any language</h3>
+<pre><span class="c"># mg.yaml: listen, models, keys</span>
+mg-nano -c mg.yaml -check
+mg-nano -c mg.yaml
+<span class="c"># POST http://127.0.0.1:4000/v1/chat/completions</span></pre>
+    </div>
+  </div>
+  <p>Step by step: <a href="library.html">in a Go program</a> or <a href="server.html">as a server</a>.</p>
+</section>
+
+<p class="next"><a href="library.html">Library →</a></p>
+
+<footer>
+  <p>mg-nano is licensed under Apache-2.0. Sora and Red Hat Mono fonts are licensed under the SIL OFL 1.1 (<a href="OFL-sora.txt">Sora</a>, <a href="OFL-red-hat-mono.txt">Red Hat Mono</a>).</p>
+</footer>
+</main>
+</div>
+</body>
+</html>
