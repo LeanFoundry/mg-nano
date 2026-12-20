@@ -113,16 +113,16 @@
   <div class="tablewrap"><table class="ref">
     <thead><tr><th>Key</th><th>Default</th><th>Meaning</th></tr></thead>
     <tbody>
-      <tr><td><code>listen</code></td><td>none</td><td>Server only: <code>host:port</code> or <code>unix:/path</code>. The library ignores it.</td></tr>
-      <tr><td><code>auth.keys</code></td><td>empty: every caller accepted</td><td>Keys that clients of <code>Handler()</code> and the server must send.</td></tr>
-      <tr><td><code>log.output</code></td><td><code>stderr</code></td><td><code>stderr</code>, <code>stdout</code> or <code>file</code>.</td></tr>
-      <tr><td><code>log.file</code></td><td>none</td><td>Required with <code>output: file</code>. <code>~/</code> expands; the parent directory is created (0700); the file is appended (0600).</td></tr>
-      <tr><td><code>log.format</code></td><td><code>json</code></td><td><code>json</code> or <code>text</code>, for process log lines.</td></tr>
-      <tr><td><code>log.level</code></td><td><code>info</code></td><td><code>debug</code>, <code>info</code>, <code>warn</code> or <code>error</code>.</td></tr>
-      <tr><td><code>log.calls</code></td><td><code>true</code></td><td>One call-log line per request; see <a href="logs.html">Logs</a>.</td></tr>
-      <tr><td><code>models</code></td><td>empty</td><td>The deployments; see <a href="#models">models[]</a>.</td></tr>
-      <tr><td><code>router</code></td><td>built-in defaults</td><td>Retries and cooldowns; see <a href="#router">Router and env</a>.</td></tr>
-      <tr><td><code>env</code></td><td>empty</td><td><code>SERVING_*</code> tuning variables; see <a href="#router">Router and env</a>.</td></tr>
+      <tr><td data-label="Key"><code>listen</code></td><td data-label="Default">none</td><td data-label="Meaning">Server only: <code>host:port</code> or <code>unix:/path</code>. The library ignores it.</td></tr>
+      <tr><td data-label="Key"><code>auth.keys</code></td><td data-label="Default">empty: every caller accepted</td><td data-label="Meaning">Keys that clients of <code>Handler()</code> and the server must send.</td></tr>
+      <tr><td data-label="Key"><code>log.output</code></td><td data-label="Default"><code>stderr</code></td><td data-label="Meaning"><code>stderr</code>, <code>stdout</code> or <code>file</code>.</td></tr>
+      <tr><td data-label="Key"><code>log.file</code></td><td data-label="Default">none</td><td data-label="Meaning">Required with <code>output: file</code>. <code>~/</code> expands; the parent directory is created (0700); the file is appended (0600).</td></tr>
+      <tr><td data-label="Key"><code>log.format</code></td><td data-label="Default"><code>json</code></td><td data-label="Meaning"><code>json</code> or <code>text</code>, for process log lines.</td></tr>
+      <tr><td data-label="Key"><code>log.level</code></td><td data-label="Default"><code>info</code></td><td data-label="Meaning"><code>debug</code>, <code>info</code>, <code>warn</code> or <code>error</code>.</td></tr>
+      <tr><td data-label="Key"><code>log.calls</code></td><td data-label="Default"><code>true</code></td><td data-label="Meaning">One call-log line per request; see <a href="logs.html">Logs</a>.</td></tr>
+      <tr><td data-label="Key"><code>models</code></td><td data-label="Default">empty</td><td data-label="Meaning">The deployments; see <a href="#models">models[]</a>.</td></tr>
+      <tr><td data-label="Key"><code>router</code></td><td data-label="Default">built-in defaults</td><td data-label="Meaning">Retries and cooldowns; see <a href="#router">Router and env</a>.</td></tr>
+      <tr><td data-label="Key"><code>env</code></td><td data-label="Default">empty</td><td data-label="Meaning"><code>SERVING_*</code> tuning variables; see <a href="#router">Router and env</a>.</td></tr>
     </tbody>
   </table></div>
 </section>
@@ -147,11 +147,11 @@
   <div class="tablewrap"><table class="ref">
     <thead><tr><th>Provider</th><th>Default</th><th>Path appended</th></tr></thead>
     <tbody>
-      <tr><td><code>anthropic</code></td><td>https://api.anthropic.com</td><td><code>/v1/messages</code>, unless the base already ends in <code>/messages</code></td></tr>
-      <tr><td><code>openai</code></td><td>https://api.openai.com/v1</td><td><code>/chat/completions</code> or <code>/responses</code></td></tr>
-      <tr><td><code>openrouter</code></td><td>https://openrouter.ai/api/v1</td><td><code>/chat/completions</code> or <code>/responses</code></td></tr>
-      <tr><td><code>azure</code></td><td>none: set it</td><td>its own Azure OpenAI path</td></tr>
-      <tr><td>others</td><td>none: set it, usually ending in <code>/v1</code></td><td><code>/chat/completions</code> or <code>/responses</code>; <code>/v1/messages</code> for Claude on <code>azure_ai</code></td></tr>
+      <tr><td data-label="Provider"><code>anthropic</code></td><td data-label="Default">https://api.anthropic.com</td><td data-label="Path appended"><code>/v1/messages</code>, unless the base already ends in <code>/messages</code></td></tr>
+      <tr><td data-label="Provider"><code>openai</code></td><td data-label="Default">https://api.openai.com/v1</td><td data-label="Path appended"><code>/chat/completions</code> or <code>/responses</code></td></tr>
+      <tr><td data-label="Provider"><code>openrouter</code></td><td data-label="Default">https://openrouter.ai/api/v1</td><td data-label="Path appended"><code>/chat/completions</code> or <code>/responses</code></td></tr>
+      <tr><td data-label="Provider"><code>azure</code></td><td data-label="Default">none: set it</td><td data-label="Path appended">its own Azure OpenAI path</td></tr>
+      <tr><td data-label="Provider">others</td><td data-label="Default">none: set it, usually ending in <code>/v1</code></td><td data-label="Path appended"><code>/chat/completions</code> or <code>/responses</code>; <code>/v1/messages</code> for Claude on <code>azure_ai</code></td></tr>
     </tbody>
   </table></div>
 </section>
@@ -180,8 +180,8 @@
   <div class="tablewrap"><table class="ref">
     <thead><tr><th>Variable</th><th>Default</th><th>Meaning</th></tr></thead>
     <tbody>
-      <tr><td><code>SERVING_WRITE_TIMEOUT</code></td><td>30s</td><td>How long a write may block on a <code>Transport</code> caller that does not read the response body; that call then fails with <code>os.ErrDeadlineExceeded</code>.</td></tr>
-      <tr><td><code>SERVING_LOG_FLUSH_INTERVAL</code></td><td>1s</td><td>How often queued call-log lines are written.</td></tr>
+      <tr><td data-label="Variable"><code>SERVING_WRITE_TIMEOUT</code></td><td data-label="Default">30s</td><td data-label="Meaning">How long a write may block on a <code>Transport</code> caller that does not read the response body; that call then fails with <code>os.ErrDeadlineExceeded</code>.</td></tr>
+      <tr><td data-label="Variable"><code>SERVING_LOG_FLUSH_INTERVAL</code></td><td data-label="Default">1s</td><td data-label="Meaning">How often queued call-log lines are written.</td></tr>
     </tbody>
   </table></div>
 </section>

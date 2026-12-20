@@ -43,13 +43,14 @@ body.nav-closed .frame{grid-template-columns:0 minmax(0,1fr)}
 body.nav-closed .side{visibility:hidden;padding:0;border:0}
 @media (max-width:1099px){
   .frame{grid-template-columns:0 minmax(0,1fr)}
-  .side{position:fixed;left:0;top:var(--top);width:min(var(--side),85vw);z-index:25;box-shadow:8px 0 24px rgba(0,0,0,.12);transform:translateX(-105%);transition:transform .18s}
-  body.nav-open .side{transform:none}
+  .side{position:fixed;left:0;top:var(--top);width:min(var(--side),85vw);z-index:25;transform:translateX(-105%);transition:transform .18s}
+  body.nav-open .side{transform:none;box-shadow:8px 0 24px rgba(0,0,0,.12)}
   .pages{display:none}
 }
 @media (min-width:1100px){ .side .pagelist{display:none} }
 
 main{padding:0 clamp(1.25rem,4vw,3.5rem) 4rem;max-width:68rem;margin:0 auto;width:100%}
+.frame>main{grid-column:2}
 
 /* hero */
 .hero{position:relative;padding:4rem 0 3rem}
@@ -143,7 +144,7 @@ footer{margin-top:4rem;padding:1.5rem 0 0;font-size:.82rem;color:var(--muted)}
 footer p{margin:0 0 .5rem}
 
 @media (max-width:760px){
-  .specs,.feats,.cols{grid-template-columns:1fr}
+  .specs,.feats,.cols{grid-template-columns:minmax(0,1fr)}
   .feats li:nth-child(n){padding:1rem 0;border-right:0}
   .rows,.axis{grid-template-columns:8.5rem minmax(0,1fr)}
 }
@@ -212,7 +213,7 @@ td.win{background:color-mix(in srgb,var(--accent2) 14%,var(--card));box-shadow:i
 pre{border:1px solid var(--line)}
 footer{border-top:1px solid var(--line)}
 @media (max-width:1099px){.feats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:760px){.feats{grid-template-columns:1fr}}
+@media (max-width:760px){.feats{grid-template-columns:minmax(0,1fr)}}
 
 /* doc pages */
 .side .sections li.sub a{padding-left:2.35rem;font-size:.86rem;color:var(--muted)}
@@ -230,3 +231,17 @@ table.ref thead th{font:600 .78rem var(--mono);letter-spacing:.05em;text-transfo
 table.ref code{font-size:.84em}
 .next{display:flex;justify-content:flex-end;margin-top:3rem}
 .next a{font-weight:600;text-decoration:none}
+@media (max-width:760px){
+  .diagram{overflow-x:auto;padding:1rem}
+  .diagram svg{min-width:640px}
+  table:not(.ref) tbody th,table:not(.ref) thead th:first-child{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:inset -1px 0 0 var(--line);width:6.5rem;padding-right:.6rem}
+}
+@media (max-width:760px){
+  table.ref thead{display:none}
+  table.ref,table.ref tbody,table.ref tr,table.ref td{display:block;width:auto}
+  table.ref tr{padding:.7rem .9rem;border-bottom:1px solid var(--line)}
+  table.ref tr:last-child{border-bottom:0}
+  table.ref td{border:0;padding:.15rem 0}
+  table.ref td:first-child{padding-bottom:.35rem}
+  table.ref td[data-label]:not(:first-child)::before{content:attr(data-label);display:block;font:600 .68rem var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-top:.25rem}
+}
