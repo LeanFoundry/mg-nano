@@ -3,6 +3,7 @@
 //
 //	mg-nano -c FILE          serve until SIGINT or SIGTERM
 //	mg-nano -c FILE -check   load and build the config, then exit
+//	mg-nano -version         print the version and exit
 package main
 
 import (
@@ -14,6 +15,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"strings"
 	"syscall"
 	"time"
@@ -27,7 +29,12 @@ const grace = 30 * time.Second
 func main() {
 	path := flag.String("c", "mg-nano.yaml", "config file (YAML or JSON)")
 	check := flag.Bool("check", false, "load and build the config, then exit")
+	version := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
+	if *version {
+		fmt.Println("mg-nano", buildVersion())
+		return
+	}
 	if err := run(*path, *check); err != nil {
 		fmt.Fprintln(os.Stderr, "mg-nano:", err)
 		os.Exit(1)
@@ -78,6 +85,15 @@ func run(path string, check bool) error {
 		err = cerr
 	}
 	return err
+}
+
+// buildVersion is the module version Go stamped into the binary: the tag for
+// go install @tag or a build of a tagged checkout, else a pseudo-version.
+func buildVersion() string {
+	if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" {
+		return bi.Main.Version
+	}
+	return "(devel)"
 }
 
 // local reports whether addr is a unix socket or a loopback TCP address.
