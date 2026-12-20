@@ -1,0 +1,57 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - run: go vet ./... && go test ./...
+      - name: Build archives
+        run: |
+          set -euo pipefail
+          V=$GITHUB_REF_NAME
+          O=$RUNNER_TEMP/release  # outside the checkout, so Go does not stamp +dirty
+          Y=$(go env GOMODCACHE)/gopkg.in/yaml.v3@v3.0.1
+          go mod download gopkg.in/yaml.v3
+          {
+            echo "Third-party notices for the mg-nano binary"; echo
+            echo "== gopkg.in/yaml.v3 v3.0.1 (MIT and Apache-2.0) =="; echo
+            echo "--- LICENSE ---"; cat "$Y/LICENSE"; echo
+            echo "--- NOTICE ---"; cat "$Y/NOTICE"; echo
+            echo "== Go runtime and standard library, $(go env GOVERSION) (BSD-3-Clause) =="; echo
+            cat "$(go env GOROOT)/LICENSE"
+          } > "$O-notices.txt"
+          mkdir -p "$O/dist" "$O/stage"
+          for t in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
+            os=${t%/*}; arch=${t#*/}; n=mg-nano_${V}_${os}_${arch}; ext=
+            [ "$os" = windows ] && ext=.exe
+            mkdir -p "$O/stage/$n"
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w -buildid=" -o "$O/stage/$n/mg-nano$ext" ./cmd/mg-nano
+            cp LICENSE NOTICE README.md example.yaml "$O/stage/$n/"
+            cp "$O-notices.txt" "$O/stage/$n/THIRD_PARTY_NOTICES.txt"
+            if [ "$os" = windows ]; then
+              (cd "$O/stage" && zip -qr "../dist/$n.zip" "$n")
+            else
+              tar -C "$O/stage" --owner=0 --group=0 -czf "$O/dist/$n.tar.gz" "$n"
+            fi
+          done
+          (cd "$O/dist" && sha256sum -- * > SHA256SUMS)
+          [ "$("$O/stage/mg-nano_${V}_linux_amd64/mg-nano" -version)" = "mg-nano $V" ]
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP"/release/dist/* --verify-tag --title "mg-nano $GITHUB_REF_NAME" \
+            --generate-notes --notes 'Server archives for Linux, macOS and Windows (amd64, arm64). Verify with `sha256sum -c SHA256SUMS`.'
