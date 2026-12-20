@@ -71,8 +71,15 @@
 </div>
 <section id="install" aria-labelledby="install-h">
   <div class="sh"><span class="no">01</span><h2 id="install-h">Install</h2></div>
+  <p>Download the archive for your system from <a href="https://github.com/LeanFoundry/mg-nano/releases/latest">the latest release</a> (v0.1.0, 2026-12-21). Archives exist for <code>linux</code>, <code>darwin</code> and <code>windows</code>, each <code>amd64</code> and <code>arm64</code>; Windows ones are <code>.zip</code>. Each holds the binary, <code>example.yaml</code>, the README and the license notices.</p>
+<pre>v=v0.1.0 a=mg-nano_${v}_linux_amd64
+curl -fLO https://github.com/LeanFoundry/mg-nano/releases/download/$v/$a.tar.gz
+curl -fLO https://github.com/LeanFoundry/mg-nano/releases/download/$v/SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS   <span class="c"># macOS: shasum -a 256 for sha256sum</span>
+tar -xzf $a.tar.gz && ./$a/mg-nano -c $a/example.yaml -check   <span class="c"># needs the keys example.yaml names</span></pre>
+  <p>The binaries are not signed. If macOS blocks one downloaded in a browser, run <code>xattr -d com.apple.quarantine mg-nano</code>.</p>
+  <p>Or build it with Go 1.26 or newer:</p>
 <pre>go install github.com/LeanFoundry/mg-nano/cmd/mg-nano@latest</pre>
-  <p>Go 1.26 or newer; no cgo, so it builds for Linux, macOS and Windows on amd64 and arm64.</p>
 </section>
 
 <section id="config" aria-labelledby="config-h">

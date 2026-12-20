@@ -245,3 +245,7 @@ table.ref code{font-size:.84em}
   table.ref td:first-child{padding-bottom:.35rem}
   table.ref td[data-label]:not(:first-child)::before{content:attr(data-label);display:block;font:600 .68rem var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-top:.25rem}
 }
+.release{display:inline-flex;align-items:center;gap:.6rem;margin:0 0 1rem;padding:.3rem .9rem .3rem .3rem;border-radius:999px;font-size:.88rem;color:var(--fg);text-decoration:none;background:var(--card);border:1px solid color-mix(in srgb,var(--accent) 55%,var(--line))}
+.release b{font:600 .78rem var(--mono);color:#fff;background:var(--accent);padding:.15rem .55rem;border-radius:999px}
+.release:hover{box-shadow:0 0 0 4px var(--glow)}
+.hero .release+.kicker{display:flex;width:max-content}
